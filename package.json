@@ -1,0 +1,14 @@
+{
+  "name": "showtrip",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "showtrip": "node scripts/showtrip-pipeline.mjs",
+    "score": "node .agents/skills/showtrip/scripts/showtrip-score.mjs"
+  },
+  "devDependencies": {
+    "@fly-ai/flyai-cli": "1.0.16"
+  }
+}

@@ -1,0 +1,160 @@
+{
+  "note": "全部数据均为离线测试夹具，不代表实时价格或真实可订结果。",
+  "eventProducts": [
+    {
+      "info": { "title": "西安 华清宫 长恨歌 一日游" },
+      "expected": false
+    },
+    {
+      "info": { "title": "【测试城市】测试艺人 2026 巡回演唱会" },
+      "expected": true
+    }
+  ],
+  "outboundCases": [
+    {
+      "name": "开演前三小时整到达",
+      "candidate": { "direction": "outbound", "arrDateTime": "2026-12-05T16:30" },
+      "context": { "showDate": "2026-12-05", "showTime": "19:30" },
+      "expected": { "ok": true, "reason": "开演前到达缓冲充足" }
+    },
+    {
+      "name": "开演前不足三小时到达",
+      "candidate": { "direction": "outbound", "arrDateTime": "2026-12-05T17:00" },
+      "context": { "showDate": "2026-12-05", "showTime": "19:30" },
+      "expectedOk": false
+    },
+    {
+      "name": "开演前两小时到达",
+      "candidate": { "direction": "outbound", "arrDateTime": "2026-12-05T17:30" },
+      "context": { "showDate": "2026-12-05", "showTime": "19:30" },
+      "expectedOk": false
+    },
+    {
+      "name": "未知开演时间时演出日前一天到达",
+      "candidate": { "direction": "outbound", "arrDateTime": "2026-12-04T23:59" },
+      "context": { "showDate": "2026-12-05", "showTime": null },
+      "expectedOk": true
+    },
+    {
+      "name": "未知开演时间时演出日当天到达",
+      "candidate": { "direction": "outbound", "arrDateTime": "2026-12-05T00:01" },
+      "context": { "showDate": "2026-12-05", "showTime": null },
+      "expectedOk": false
+    }
+  ],
+  "returnCases": [
+    {
+      "name": "散场当晚返程",
+      "candidate": { "direction": "return", "depDateTime": "2026-12-05T23:30" },
+      "context": { "showDate": "2026-12-05", "showTime": "19:30" },
+      "expectedOk": false
+    },
+    {
+      "name": "演出次日返程",
+      "candidate": { "direction": "return", "depDateTime": "2026-12-06T00:00" },
+      "context": { "showDate": "2026-12-05", "showTime": "19:30" },
+      "expectedOk": true
+    }
+  ],
+  "budgetInput": {
+    "ticketPrice": "¥500",
+    "outboundPrice": "4xx",
+    "returnPrice": null,
+    "hotelPrice": "¥200",
+    "hotelNights": 2,
+    "days": 2,
+    "travelers": 2
+  },
+  "plans": [
+    {
+      "id": "higher-total-cost-city",
+      "artist": "测试艺人",
+      "city": "甲市",
+      "showDate": "2026-12-05",
+      "showTime": "19:30",
+      "outbound": { "direction": "outbound", "arrDateTime": "2026-12-05T16:30" },
+      "return": { "direction": "return", "depDateTime": "2026-12-06T10:00" },
+      "budget": {
+        "ticketPrice": "600",
+        "outboundPrice": "350",
+        "returnPrice": "350",
+        "hotelPrice": "260",
+        "hotelNights": 2,
+        "days": 3,
+        "travelers": 1
+      }
+    },
+    {
+      "id": "lower-total-cost-city",
+      "artist": "测试艺人",
+      "city": "乙市",
+      "showDate": "2026-12-05",
+      "showTime": "19:30",
+      "outbound": { "direction": "outbound", "arrDateTime": "2026-12-05T16:30" },
+      "return": { "direction": "return", "depDateTime": "2026-12-06T10:00" },
+      "budget": {
+        "ticketPrice": "480",
+        "outboundPrice": "300",
+        "returnPrice": null,
+        "hotelPrice": "220",
+        "hotelNights": 2,
+        "days": 3,
+        "travelers": 1
+      }
+    },
+    {
+      "id": "tie-first",
+      "artist": "测试艺人",
+      "city": "丙市",
+      "showDate": "2026-12-05",
+      "showTime": "19:30",
+      "outbound": { "direction": "outbound", "arrDateTime": "2026-12-05T16:30" },
+      "return": { "direction": "return", "depDateTime": "2026-12-06T10:00" },
+      "budget": {
+        "ticketPrice": "500",
+        "outboundPrice": "300",
+        "returnPrice": "200",
+        "hotelPrice": "200",
+        "hotelNights": 2,
+        "days": 3,
+        "travelers": 1
+      }
+    },
+    {
+      "id": "same-night-return-excluded",
+      "artist": "测试艺人",
+      "city": "丁市",
+      "showDate": "2026-12-05",
+      "showTime": "19:30",
+      "outbound": { "direction": "outbound", "arrDateTime": "2026-12-05T16:30" },
+      "return": { "direction": "return", "depDateTime": "2026-12-05T23:30" },
+      "budget": {
+        "ticketPrice": "100",
+        "outboundPrice": "100",
+        "returnPrice": "100",
+        "hotelPrice": "100",
+        "hotelNights": 2,
+        "days": 3,
+        "travelers": 1
+      }
+    },
+    {
+      "id": "tie-second",
+      "artist": "测试艺人",
+      "city": "戊市",
+      "showDate": "2026-12-05",
+      "showTime": "19:30",
+      "outbound": { "direction": "outbound", "arrDateTime": "2026-12-05T16:30" },
+      "return": { "direction": "return", "depDateTime": "2026-12-06T10:00" },
+      "budget": {
+        "ticketPrice": "500",
+        "outboundPrice": "300",
+        "returnPrice": "200",
+        "hotelPrice": "200",
+        "hotelNights": 2,
+        "days": 3,
+        "travelers": 1
+      }
+    }
+  ]
+}

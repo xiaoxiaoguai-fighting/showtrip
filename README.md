@@ -3,7 +3,7 @@
 > 以演出为圆心的 AI 行程管家：用户只说「我想去看谁的演出」，从锁定场次、比价机票火车、订场馆周边酒店，到排出一份可以直接下单的 3 天行程单——全程基于飞猪实时数据自动完成。
 
 **参赛**：2026 飞猪 AI 旅行创新大赛 · 自由方向
-**构建平台**：阿里云百炼 Managed Agent + 飞猪 FlyAI Skill（flyai-cli）
+**构建平台**：阿里云百炼 Managed Agent + ShowTrip 自定义 Skill + 飞猪 FlyAI Skill（flyai-cli）
 **一句话**：别人做「以目的地为圆心」的行程规划，ShowTrip 做「以演出为圆心」——先锁票，再成行。
 
 ## 为什么做这个
@@ -16,11 +16,11 @@
 
 ## 核心亮点
 
-1. **演出优先的反向规划范式**：以「场次」为锚点锁定目的地城市与日期骨架（D1 抵达 / D2 白天游玩+晚上演出 / D3 补漏返程），再向交通、住宿、游玩展开——贴合追演人群真实决策链，区别于千篇一律的目的地规划师
-2. **多品类真实数据串联**：一次规划调用飞猪 4 类实时数据（演出票务 keyword-search、机票 search-flight、火车 search-train、酒店 search-hotel、景点 search-poi），输出的每一条航班车次、价格、预订链接都真实可点
-3. **跨城比价策略**：同程机票/火车自动比价择优（短途火车、长途飞机），并在推荐慢车但存在快航班时主动提示时间权衡——像一个真的会替你算账的朋友
-4. **降级不降体验**：目标演出售罄/未开票时自动降级到在售演出池并如实告知，行程单附「追演锦囊」：散场打车动线、应援装备、返程缓冲等实战经验
-5. **模糊价保守估算**：飞猪返回的区间价（如 `4xx`）按保守下限进预算表并标注「起」，预算总览永远不虚标
+1. **演出优先的反向规划范式**：以「场次」为锚点锁定目的地城市与日期骨架，默认 D1 抵达 / D2 白天游玩+晚上演出 / D3 补漏返程；同日抵达合并为抵达+演出日且不排上午景点，自定义中间日期保留为自由活动段，再向交通、住宿、游玩展开
+2. **多品类真实数据串联**：一次规划调用飞猪 5 类实时数据（演出票务 keyword-search、机票 search-flight、火车 search-train、酒店 search-hotel、景点 search-poi），输出的每一条航班车次、价格、预订链接都来自实际响应
+3. **可行性与价格排序**：对完整机票/火车列表先转换候选并过滤时间可行性，再按已知价格排序，最后限制推荐与备选展示数量；不按短途/长途预设交通类型，也不提供未实现的时长权衡提示
+4. **目标不明不硬凑**：找不到目标演出、候选无法唯一消歧或日期/场馆明确冲突时停止，由用户选择替代场次，不自动换成无关在售演出；行程单附「追演锦囊」：散场打车动线、应援装备、返程缓冲等实战经验
+5. **预算口径诚实完整**：模糊区间价（如 `4xx`）按保守下限进预算表并标注「起」；实际排入行程的景点按 FlyAI `ticketInfo.price` 计费，免费景点计 0，收费但缺价的景点进入待确认项
 
 ## 工作流
 
@@ -28,27 +28,28 @@
 用户一句话（演出名 + 出发地 + 日期）
         │
         ▼
-┌─ ① 意图解析 ──── 演出名 / 出发城市 / 日期 / 预算 / 人数
+┌─ ① 意图解析 ──── 演出名 / 出发城市 / 日期 / 预算（正向 CLI 固定按 1 人出预算）
 │
-├─ ② 演出发现 ──── keyword-search 逐级降级：{演出名} → {演出名}门票 → 在售演出池
-│                   从 title【城市】锁定目的地
+├─ ② 演出发现 ──── keyword-search 查询目标并按艺人/演出、城市、日期、场馆消歧
+│                   找不到目标或无法唯一确认即停止，由用户选择替代场次
 │
-├─ ③ 交通比价 ──── 机票×火车 去返 4 查并行，最低价择优 + 备选 + 时间权衡提示
+├─ ③ 交通比价 ──── 机票×火车 去返 4 查并行；完整列表先做可行性筛选，
+│                   再按已知价格排序并限制推荐/备选数量
 │
 ├─ ④ 住宿游玩 ──── 场馆周边酒店优先（--key-words 体育馆），不足补市区；
-│                   search-poi 取景点填入 D1 傍晚 / D2 白天 / D3 上午
+│                   search-poi 只对实际排入的景点计费，同日抵达不排上午景点
 │
 └─ ⑤ 行程成稿 ──── 演出卡片 → 交通表 → 酒店小节 → Day by Day
                     → 预算表 → 追演锦囊，图片/预订链接按飞猪展示规范独立成行
 ```
 
-## 演示
+## 历史示例（非本次验证）
 
-真实生成的行程单（飞猪实时数据 + 正式 API Key，价格真实、链接可直接下单）：
+以下均为历史版本示例，不是 2026-11-27 本地体验模式验证结果；其中日期、价格和链接不能作为本次复现证据：
 
 - [demo/行程单-广州-2026-11-06.md](demo/行程单-广州-2026-11-06.md) — 李荣浩「黑马」广州站，杭州出发：K527 火车 ¥173.5 vs CA1789 航班跨城比价，广州体育馆周边 3 家酒店，预算合计 ¥1708
 - [demo/行程单-上海-2026-11-27.md](demo/行程单-上海-2026-11-27.md) — 张震岳上海站，短途场景：自动选火车（¥23.5），锦江之星等场馆周边住宿
-- [demo/行程单-镇江-2026-11-13.md](demo/行程单-镇江-2026-11-13.md) — 「周杰伦演唱会」无在售票务时的降级链路：如实告知 + 匹配最相关在售场次（李荣浩镇江站）
+- [demo/行程单-镇江-2026-11-13.md](demo/行程单-镇江-2026-11-13.md) — 历史版本曾展示「周杰伦演唱会」无结果时推荐李荣浩镇江站；当前版本不会自动替代目标，找不到目标即停止并由用户选择
 
 示例交互：
 
@@ -60,20 +61,45 @@
 
 ### 方式一：阿里云百炼（推荐，参赛主路径）
 1. 进入[百炼模型广场](https://bailian.console.aliyun.com/cn-beijing/model/market)，选择 **Managed Agent**，新建智能体（默认配置）
-2. 智能体会话中执行：`npx skills add alibaba-flyai/flyai-skill`
-3. 将 [prompts/system-prompt.md](prompts/system-prompt.md) 全文粘贴为系统提示词
-4. 配置环境变量 `FLYAI_API_KEY`（[飞猪AI开放平台](https://flyai.open.fliggy.com/)控制台申请）
-5. 发起测试对话：「想看李荣浩演唱会，11 月从杭州出发」
+2. 在智能体会话中执行 `npx skills add alibaba-flyai/flyai-skill`，安装官方 FlyAI Skill
+3. 在 Managed Agent 的自定义 Skill/技能配置中上传并启用本仓库完整的 [`.agents/skills/showtrip/`](.agents/skills/showtrip/) 目录，保留 `SKILL.md` 与 `scripts/` 的相对结构；确认运行工作区可访问 `showtrip-pipeline.mjs`、`showtrip-core.mjs` 和 `showtrip-score.mjs`，不能只安装 FlyAI
+4. 将 [prompts/system-prompt.md](prompts/system-prompt.md) 全文粘贴为系统提示词，并在同一 Agent 中启用 ShowTrip 与 FlyAI 两个 Skill
+5. 配置环境变量 `FLYAI_API_KEY`（[飞猪AI开放平台](https://flyai.open.fliggy.com/)控制台申请）；密钥只配置在平台，不写入仓库
+6. 发起测试对话：「想看李荣浩演唱会，11 月从杭州出发」
 
 ### 方式二：本地 CLI（本仓库的自动化管线）
-```bash
-npm i -g @fly-ai/flyai-cli
-flyai config set FLYAI_API_KEY "your-key"   # 体验模式可跳过
 
-# 演出名 出发城市 出发日期 [偏好城市]
-node scripts/showtrip-pipeline.mjs "李荣浩演唱会" 杭州 2026-11-06 广州
-# → demo/行程单-广州-2026-11-06.md
+安装锁定依赖后，使用命名参数运行；不传 `--show-time` 时采用演出前一天到达策略。体验模式无需配置密钥，但有频控，且部分搜索结果和字段可能受限，价格与库存必须以下单页为准。
+
+```bash
+npm install
+
+npm run showtrip -- \
+  --event "张震岳" --from "杭州" --show-date "2026-12-26" \
+  --city "上海" --venue "浦发银行东方体育中心" \
+  --depart-date "2026-12-25" --return-date "2026-12-27" --budget "2000" \
+  --cache-dir docs/demo-cache/flyai
+# → demo/行程单-上海-2026-12-25.md
 ```
+
+`--cache-dir` 只为每个 `status=0` 的 FlyAI 响应写入原始 JSON，文件名是 `command+args` 的稳定 SHA-256 哈希；缓存仅含公开商品数据，不保存账号或凭据。使用相同参数可通过 `--replay-dir` 完全离线回放，缺缓存会明确失败：
+
+```bash
+npm run showtrip -- \
+  --event "张震岳" --from "杭州" --show-date "2026-12-26" \
+  --city "上海" --venue "浦发银行东方体育中心" \
+  --depart-date "2026-12-25" --return-date "2026-12-27" --budget "2000" \
+  --replay-dir docs/demo-cache/flyai
+```
+
+#### 2026-11-27 原始在线查询与本次离线修订
+
+- 本地包：`@fly-ai/flyai-cli@1.0.16`（`npm ls @fly-ai/flyai-cli --depth=0`），npm `11.19.1`。此版本实际不支持 `flyai --version` 或 `-V`，版本以本地包清单为准。
+- 原始在线缓存命令于 **2026-11-27** 运行，使用体验模式；完整命令、时间与退出状态见 [docs/test-runs/local-live-input.txt](docs/test-runs/local-live-input.txt)。本次最终审查修复**没有发起新在线查询**，而是用同一参数和既有 9 份缓存重新生成当前 [demo/行程单-上海-2026-12-25.md](demo/行程单-上海-2026-12-25.md)。
+- 当前离线修订输出与人工核对见 [docs/test-runs/local-live-result.md](docs/test-runs/local-live-result.md)：实际排入的上海迪士尼门票按真实缓存 `ticketInfo.price=¥5xx` 计入 ¥500+ 起，已知小计为 **¥2690+ 起**，明确超出 ¥2000 预算 **¥690**。
+- `docs/demo-cache/flyai/` 保存 2026-11-27 的 9 份真实公开商品响应。原始在线版本与当时回放版本的 SHA-256 均为 `fd8f41fdd9cc0deb7ccc4b3daf5b8df573aaea7b41647eec7ca33acc88e5bc61`；本次修复后在 `PATH=/usr/bin:/bin`（无 `flyai`）下再次回放成功，当前修订文件 SHA-256 为 `304099d6a19db17f7e723f2b593a1d10346f0bfa35735ba59523d3eb16b9451e`。新旧哈希对应不同修复版本，不声称当前文件与原始在线输出逐字一致。
+- 最终离线自动化测试为 **53/53** 通过。综合结论见 [测试报告](docs/test-report.md)，大赛材料见 [提交草稿](docs/submission-draft.md)，[输出与回放核对](docs/test-runs/local-live-result.md)区分原始在线证据和本次离线修订。
+- 已只读确认现有 ShowTrip v4 使用 Qwen3.8-Flash；因用户选择暂不付费，指定演出与多城市云端新会话均未执行，不能将本地结果视为云端通过。
 
 ## 仓库结构
 
@@ -83,8 +109,10 @@ node scripts/showtrip-pipeline.mjs "李荣浩演唱会" 杭州 2026-11-06 广州
 │   └── system-prompt.md         # ShowTrip 智能体系统提示词（核心资产）
 ├── scripts/
 │   └── showtrip-pipeline.mjs    # 五步管线脚本：一次调用生成完整行程单
-├── demo/                        # 真实数据生成的行程单样例
-└── .agents/skills/flyai/        # 飞猪官方 Skill（flyai-cli 封装）
+├── demo/                        # 真实数据生成及缓存回放的行程单样例
+└── .agents/skills/
+    ├── showtrip/               # ShowTrip 自定义 Skill、核心脚本与评分命令
+    └── flyai/                  # 飞猪官方 Skill（flyai-cli 封装，不修改）
 ```
 
 ## 说明

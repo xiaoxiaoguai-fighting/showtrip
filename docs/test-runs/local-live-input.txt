@@ -1,0 +1,51 @@
+ShowTrip Task 4 本地真实 FlyAI 输入与执行证据
+================================================
+
+工作目录：/Users/xinyi/Documents/Qoder/fliggy_ai/showtrip-worktree
+真实查询开始时间：2026-11-27T05:24:01Z（北京时间 2026-11-27 13:24:01 +08:00）
+真实完整规划次数：本轮 1 次；未进行在线重跑或循环重试。
+
+完整真实命令：
+npm run showtrip -- --event "张震岳" --from "杭州" --show-date "2026-12-26" --city "上海" --venue "浦发银行东方体育中心" --depart-date "2026-12-25" --return-date "2026-12-27" --budget "2000" --cache-dir docs/demo-cache/flyai
+
+真实输出路径：
+demo/行程单-上海-2026-12-25.md
+
+退出状态与包装器异常：
+- ShowTrip 应用正常完成并打印生成路径，应用退出状态为 0。
+- 外层证据采集命令的工具退出状态为 1。原因是 ShowTrip 已完成后，包装 shell 执行 `status=$?` 触发 zsh 的 `read-only variable: status`；该异常不是 FlyAI 或 ShowTrip 错误。未为修正包装器而再次执行在线规划。
+
+版本证据：
+- `./node_modules/.bin/flyai --version`：退出 1，实际输出 `error: unknown option '--version'`。
+- `./node_modules/.bin/flyai -V`：退出 1，实际输出 `error: unknown option '-V'`。
+- `npm --version`：`11.19.1`。
+- `npm ls @fly-ai/flyai-cli --depth=0`：`@fly-ai/flyai-cli@1.0.16`。
+- 本地包清单 `node -p "require('./node_modules/@fly-ai/flyai-cli/package.json').version"`：`1.0.16`。
+因此版本以本地安装包清单和 npm 依赖树为准，不伪称该 CLI 支持版本参数。
+
+体验模式：
+最终响应末尾的原始 systemMessage 为：
+*当前为体验模式，部分搜索结果可能受限，请前往 [飞猪AI开放平台](https://flyai.open.fliggy.com/) 获取正式API Key解锁完整服务。*
+未读取、设置或输出任何 API Key、账号或浏览器凭据。
+
+前置最小真实查询证据（本轮前已完成）：
+`flyai keyword-search --query "演唱会门票"` 成功，status=0，体验模式。前置证据未提供精确查询时间，此处不补造时间。
+
+公开事实来源：
+- 标题：张震岳《跟着感觉走》巡回演唱会上海站官宣加场
+- 发布方：纷玩岛（新浪新闻转载页），发布时间 2026-11-20 13:00
+- URL：https://www.sina.cn/news/detail/5367313982555013.html
+- 页面明确列出：演出时间 2026 年 12 月 24-26 日；演出场馆浦发银行东方体育中心。
+- 本次选择 2026-12-26，位于公开日期范围内，场馆一致。CLI 未传开演时间，因此使用前一天（2026-12-25）到达策略。
+
+真实缓存：
+- 目录：docs/demo-cache/flyai/
+- 共 9 份原始 JSON；每个响应均为 status=0。
+- 文件名由 command+args 的 SHA-256 稳定哈希生成；命令参数不含密钥。
+- 对缓存递归扫描 apiKey、authorization、cookie、credential、token、session、account、userId 等敏感字段名，结果为 sensitive_key_names=0。
+
+离线回放输入：
+PATH=/usr/bin:/bin（预检无 flyai），使用本地 node 的绝对路径执行同一组规划参数，仅将 --cache-dir 替换为：
+--replay-dir docs/demo-cache/flyai
+回放开始时间：2026-11-27T05:25:17Z
+回放退出状态：0
